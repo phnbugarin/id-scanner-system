@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Identity Scanner</title>
+    <style>
+        :root {
+            --primary: #000000;
+            --accent: #0071e3;
+            --bg: #ffffff;
+            --secondary-bg: #f5f5f7;
+            --border: #d2d2d7;
+            --text-main: #1d1d1f;
+            --text-muted: #86868b;
+            --error: #ff3b30;
+            --success: #34c759;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* Left Panel */
+        #left {
+            background: var(--secondary-bg);
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+        }
+
+        .header-label {
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .system-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            letter-spacing: -0.02em;
+        }
+
+        .status-container {
+            margin-bottom: 40px;
+            min-height: 60px;
+        }
+
+        #status {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-main);
+            margin-top: 8px;
+        }
+
+        #scannerInput {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+
+        #scannerInput:focus {
+            border-color: var(--text-main);
+            box-shadow: 0 0 0 4px rgba(0,0,0,0.05);
+        }
+
+        /* Right Panel */
+        #right {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+        }
+
+        .log-header {
+            padding: 30px 50px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .log-header h3 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        #logList {
+            padding: 0 50px;
+            margin: 0;
+            list-style: none;
+            overflow-y: auto;
+        }
+
+        .log-item {
+            padding: 20px 0;
+            border-bottom: 1px solid #f0f0f2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .log-info strong {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .log-info span {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .time-stamp {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* Interaction Overlay */
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .indicator-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 40px;
+        }
+
+        .dot {
+            height: 6px; width: 6px;
+            background-color: var(--success);
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+<div id="overlay" onclick="this.style.display='none'">
+    <div style="text-align: center;">
+        <p style="font-weight: 600; font-size: 18px;">Click to Start</p>
+        <p style="font-size: 14px; color: var(--text-muted);">Enables voice notifications and scanner focus</p>
+    </div>
+</div>
+
+<div class="container">
+    <div id="left">
+        <div class="indicator-wrap">
+            <div class="dot"></div>
+            <span style="font-size: 11px; font-weight: 700; color: var(--success); letter-spacing: 0.05em;">SYSTEM LIVE</span>
+        </div>
+
+        <div class="header-label">Terminal</div>
+        <div class="system-title">Identity Scanner</div>
+        
+        <div class="status-container">
+            <div class="header-label">Current Status</div>
+            <div id="status">Ready for input</div>
+        </div>
+        
+        <div class="header-label">Scan Field</div>
+        <input type="text" id="scannerInput" placeholder="Awaiting ID..." autocomplete="off">
+        
+        <div style="margin-top: auto; color: var(--text-muted); font-size: 11px; line-height: 1.6;">
+            Voice synthesis enabled.<br>
+            Focus managed automatically.
+        </div>
+    </div>
+
+    <div id="right">
+        <div class="log-header">
+            <h3>Recent Activity</h3>
+            <span id="logCount" style="font-size: 13px; color: var(--text-muted);">0 records</span>
+        </div>
+        <ul id="logList"></ul>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById("scannerInput");
+    const status = document.getElementById("status");
+    const logList = document.getElementById("logList");
+    const logCount = document.getElementById("logCount");
+    let count = 0;
+
+    // --- Voice Synthesis Function ---
+    function announce(text) {
+        window.speechSynthesis.cancel(); 
+        const speech = new SpeechSynthesisUtterance(text);
+        speech.rate = 1.0;
+        speech.pitch = 1.0;
+        window.speechSynthesis.speak(speech);
+    }
+
+    input.addEventListener("change", async function () {
+        const lrn = input.value.trim();
+        if (!lrn) return;
+
+        try {
+            status.innerText = "Searching: " + lrn;
+            status.style.color = "var(--text-main)";
+
+            const response = await fetch("/scan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ lrn })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                const firstName = data.student["First Name"];
+                const lastName = data.student["Last Name"];
+                
+                // Update UI
+                status.innerText = "Identity Verified: " + firstName + " " + lastName;
+                status.style.color = "var(--accent)";
+                
+                // Voice Output: Last Name Only
+                announce(lastName);
+
+                const li = document.createElement("li");
+                li.className = "log-item";
+                li.innerHTML = `
+                    <div class="log-info">
+                        <strong>${lastName}, ${firstName}</strong>
+                        <span>ID: ${lrn} • ${data.student["Section"]}</span>
+                    </div>
+                    <div class="time-stamp">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                `;
+                logList.prepend(li);
+                count++;
+                logCount.innerText = `${count} records`;
+            } else {
+                status.innerText = "Entry Not Found";
+                status.style.color = "var(--error)";
+                announce("Invalid");
+            }
+        } catch (error) {
+            status.innerText = "System Connection Error";
+            status.style.color = "var(--error)";
+            announce("System error");
+        }
+
+        input.value = "";
+    });
+
+    // Auto-focus management
+    window.onload = () => input.focus();
+    setInterval(() => {
+        if (document.activeElement !== input) input.focus();
+    }, 1000);
+</script>
+
+</body>
+</html>
